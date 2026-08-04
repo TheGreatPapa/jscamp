@@ -1,45 +1,34 @@
-import { useState } from "react"
-
+import { useState } from 'react'
+ 
 const API_URL = import.meta.env.VITE_API_URL
-
-export function useAISummary (jobId) {
-  const [summary, setSummary] = useState(null)
+ 
+export function useAISummary(jobId) {
+  const [summary, setSummary] = useState('')
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(null)
-
-  const generateSummary = async () => {
-    setLoading(true)
-    setError(null)
+ 
+  async function generateSummary() {
     setSummary('')
-
-    try {
-      const response = await fetch(`${API_URL}/ai/summary/${jobId}`)
-      if (!response.ok) {
-        throw new Error('Error fetching summary')
-      }
-
-      const reader = response.body.getReader()
-      const decoder = new TextDecoder()
-
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-        
-        // cada chunk es un fragmento de texto
-        const chunkText = decoder.decode(value, { stream: true })
-        setSummary(prev => prev + chunkText)
-      }
-    } catch {
-      setError('Error al generar el resumen')
-    } finally {
+    setLoading(true)
+ 
+    const response = await fetch(`${API_URL}/ai/summary/${jobId}`)
+    if (!response.ok) {
       setLoading(false)
+      return
     }
+ 
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+ 
+    while (true) {
+      const { value, done } = await reader.read()
+      if (done) break
+ 
+      const chunkText = decoder.decode(value, { stream: true })
+      setSummary((prev) => prev + chunkText)
+    }
+ 
+    setLoading(false)
   }
-
-  return {
-    summary,
-    loading,
-    error,
-    generateSummary
-  }
+ 
+  return { summary, loading, generateSummary }
 }
